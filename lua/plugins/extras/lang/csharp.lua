@@ -27,6 +27,7 @@ return {
       servers = {
         html = {}, -- roslyn.nvim forwards Razor HTML requests to this client
         roslyn = {
+          cmd_env = { ROSLYN_LANGUAGE_SERVER_DAEMON_KEEPALIVE = "0" },
           settings = {
             ["csharp|inlay_hints"] = {
               csharp_enable_inlay_hints_for_implicit_object_creation = true,
