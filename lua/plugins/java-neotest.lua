@@ -1,9 +1,12 @@
 return {
   {
     "nvim-neotest/neotest",
-    enabled = function()
-      return LazyVim.has_extra("lang.java")
-    end,
+    opts = function(_, opts)
+  if LazyVim.has_extra("lang.java") then
+    opts.adapters = opts.adapters or {}
+    opts.adapters["neotest-java"] = {}
+  end
+end,
     dependencies = {
       "rcasia/neotest-java",
     },
