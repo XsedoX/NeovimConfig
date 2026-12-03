@@ -1,21 +1,8 @@
-LazyVim.on_very_lazy(function()
-  vim.filetype.add({
-    razor = "razor",
-  })
-end)
 return {
   recommended = function()
     return LazyVim.extras.wants({
       ft = { "cs", "vb", "fsharp", "razor" },
-      root = {
-        "*.sln",
-        "*.csproj",
-        "*.fsproj",
-        "function.json",
-        "paket.dependencies",
-        "paket.lock",
-        "*.slnx",
-      },
+      root = { "*.sln", "*.slnx", "*.csproj", "*.fsproj", "function.json", "paket.dependencies", "paket.lock" },
     })
   end,
   {
@@ -25,88 +12,65 @@ return {
   {
     "mason-org/mason.nvim",
     opts = function(_, opts)
-      opts.registries = opts.registries or {}
-      -- Add the registry for Roslyn
-      table.insert(opts.registries, 1, "github:mason-org/mason-registry")
-      table.insert(opts.registries, 2, "github:Crashdummyy/mason-registry")
-
+      opts.registries = opts.registries or { "github:mason-org/mason-registry" }
+      if not vim.tbl_contains(opts.registries, "github:Crashdummyy/mason-registry") then
+        table.insert(opts.registries, "github:Crashdummyy/mason-registry")
+      end
       opts.ensure_installed = opts.ensure_installed or {}
-      table.insert(opts.ensure_installed, "roslyn")
-      table.insert(opts.ensure_installed, "netcoredbg")
+      vim.list_extend(opts.ensure_installed, { "roslyn", "netcoredbg", "html-lsp" })
     end,
   },
-  {
-    "seblyng/roslyn.nvim",
-    ft = { "cs", "razor" },
-    opts = {},
-    dependencies = {
-      "mason-org/mason.nvim",
-    },
-  },
+  { "seblyng/roslyn.nvim", ft = { "cs", "razor" }, opts = {} },
   {
     "neovim/nvim-lspconfig",
     opts = {
       servers = {
-        roslyn = {},
+        html = {}, -- roslyn.nvim forwards Razor HTML requests to this client
+        roslyn = {
+          settings = {
+            ["csharp|inlay_hints"] = {
+              csharp_enable_inlay_hints_for_implicit_object_creation = true,
+              csharp_enable_inlay_hints_for_implicit_variable_types = true,
+            },
+            ["csharp|code_lens"] = {
+              dotnet_enable_references_code_lens = true,
+              dotnet_enable_tests_code_lens = true,
+            },
+          },
+        },
       },
     },
-    setup = function(_, _)
-      local mason_root = require("mason.settings").current.install_root_dir
-    end,
   },
   {
     "mfussenegger/nvim-dap",
     optional = true,
     opts = function()
       local dap = require("dap")
-      if not dap.adapters["netcoredbg"] then
-        require("dap").adapters["netcoredbg"] = {
-          type = "executable",
-          command = vim.fn.exepath("netcoredbg"),
-          args = { "--interpreter=vscode" },
-          options = {
-            detached = false,
+      dap.adapters.coreclr = dap.adapters.coreclr or {
+        type = "executable",
+        command = vim.fn.exepath("netcoredbg"),
+        args = { "--interpreter=vscode" },
+        options = { detached = false },
+      }
+      for _, lang in ipairs({ "cs", "fsharp", "vb" }) do
+        dap.configurations[lang] = dap.configurations[lang] or {
+          {
+            type = "coreclr",
+            name = "Launch file",
+            request = "launch",
+            program = function()
+              return vim.fn.input("Path to dll: ", vim.fn.getcwd() .. "/", "file")
+            end,
+            cwd = "${workspaceFolder}",
           },
         }
       end
-      for _, lang in ipairs({ "cs", "fsharp", "vb" }) do
-        if not dap.configurations[lang] then
-          dap.configurations[lang] = {
-            {
-              type = "netcoredbg",
-              name = "Launch file",
-              request = "launch",
-              program = function()
-                return vim.fn.input("Path to dll: ", vim.fn.getcwd() .. "/", "file")
-              end,
-              cwd = "${workspaceFolder}",
-            },
-          }
-        end
-      end
     end,
   },
-  { "nvim-neotest/nvim-nio" },
   {
     "nvim-neotest/neotest",
-    dependencies = {
-      "nvim-neotest/nvim-nio",
-      "nvim-lua/plenary.nvim",
-      "Issafalcon/neotest-dotnet",
-      "antoinemadec/FixCursorHold.nvim",
-      "nvim-treesitter/nvim-treesitter",
-    },
-    opts = {
-      adapters = {
-        ["neotest-dotnet"] = {},
-      },
-    },
-  },
-  {
-    "Issafalcon/neotest-dotnet",
-    lazy = false,
-    dependencies = {
-      "nvim-neotest/neotest",
-    },
+    optional = true,
+    dependencies = { "Issafalcon/neotest-dotnet" },
+    opts = { adapters = { ["neotest-dotnet"] = {} } },
   },
 }
