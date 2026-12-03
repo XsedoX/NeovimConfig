@@ -36,6 +36,10 @@ return {
               dotnet_enable_references_code_lens = true,
               dotnet_enable_tests_code_lens = true,
             },
+            ["csharp|background_analysis"] = {
+              dotnet_compiler_diagnostics_scope = "fullSolution",  -- build errors in every file
+              dotnet_analyzer_diagnostics_scope = "fullSolution",  -- analyzer warnings in every file
+            },
           },
         },
       },
